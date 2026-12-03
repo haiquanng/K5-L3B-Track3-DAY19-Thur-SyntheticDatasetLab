@@ -1,7 +1,8 @@
+from dataclasses import replace
 import unittest
 from fractions import Fraction
 
-from arithmetic_lab.environment import ArithmeticEnv, Task, make_task, verify
+from arithmetic_lab.environment import ArithmeticEnv, Task, make_task, messages_for, verify
 from arithmetic_lab.solver import solve
 
 
@@ -48,6 +49,26 @@ class VerifierTests(unittest.TestCase):
 
 
 class EnvironmentTests(unittest.TestCase):
+    def test_prompt_versions_preserve_prior_runs(self):
+        task = make_task(0)
+        self.assertEqual(messages_for(task), messages_for(task, "v1"))
+        self.assertNotEqual(messages_for(task, "v1"), messages_for(task, "v2"))
+        self.assertEqual(messages_for(task, "v1")[-1], messages_for(task, "v2")[-1])
+        with self.assertRaises(ValueError):
+            messages_for(task, "unknown")
+
+    def test_candidate_hints_do_not_depend_on_target_or_reference_solver(self):
+        task = make_task(0)
+        changed_target = replace(task, target=21)
+        first = messages_for(task, "v3")[-1]["content"].split("Suggested candidates")[1]
+        second = messages_for(changed_target, "v3")[-1]["content"].split("Suggested candidates")[1]
+        self.assertEqual(first, second)
+        candidates = first.splitlines()[1:9]
+        self.assertEqual(len(candidates), 8)
+        for expression in candidates:
+            # Wrong target is allowed in a hint, invalid card use is not.
+            self.assertIn(verify(task, expression).code, ("pass", "wrong_value"))
+
     def test_reset_and_single_step(self):
         env = ArithmeticEnv()
         with self.assertRaises(RuntimeError):

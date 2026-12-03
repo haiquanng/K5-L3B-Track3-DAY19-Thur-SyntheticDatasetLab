@@ -25,6 +25,9 @@ as a substitute for model outputs.
 - AST allowlist and exact Fraction arithmetic; no eval, calls, unary operators,
   booleans, decimals, powers, comments, multiple answers, or zero division.
 - Bounded output length and AST size. FAILs include a stable reason code.
+- Versioned prompts preserve calibration runs. Final prompt offers eight
+  unlabelled candidate expressions from fixed card-only templates; model may
+  return another expression. This is assisted arithmetic, not unaided solving.
 - Raw outputs, sampling seeds, model revision, software versions, task seeds,
   prompts, and operation traces are saved. Generation failures are not PASS.
 - Filter and deduplicate by task and normalized AST; keep all rejected rows.

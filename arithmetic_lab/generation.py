@@ -43,7 +43,7 @@ def generate_run(config_path: Path, out: Path) -> dict:
     with (out / "raw.jsonl").open("w", encoding="utf-8") as raw:
         for index, seed in enumerate(config["task_seeds"]):
             for attempt in range(config["attempts_per_task"]):
-                observation = env.reset(seed)
+                observation = env.reset(seed, config.get("prompt_version", "v1"))
                 row = make_row(config, index, attempt, "")
                 mx.random.seed(row["sampling_seed"])
                 prompt = tokenizer.apply_chat_template(observation["messages"], tokenize=False,

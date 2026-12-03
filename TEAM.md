@@ -1,46 +1,60 @@
 # Team
 
-LAB 19 · Dataset từ environment của bạn. Nhóm 1–3 người · 105 phút trong buổi · nộp 12:45–13:00.
-
-Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm → lọc). Nộp ba thứ: code, dataset, README một trang. Cách chấm: [RUBRIC.md](RUBRIC.md).
+LAB 19 · Dataset từ environment của bạn.
 
 ## Thông tin nhóm
 
-- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng):
-- Lớp: `L3A` / `L3B`
-- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn:
-
-## Thành viên
-
-Họ tên đầy đủ và MSSV của mọi thành viên. Nhóm một người chỉ điền dòng 1; nhóm hai người để trống dòng 3.
-
-Vai do nhóm tự chia theo hai phần của lab:
-
-- **Environment:** task, `reset` / action / `step`, chỗ model làm việc.
-- **Verifier:** code trả PASS hoặc FAIL kèm lý do, và một ca đã thử lừa verifier (kết quả, và cách vá nếu lách được).
-- **Dataset và README:** số lượt sinh, số giữ, vài mẫu bị loại kèm lý do, giới hạn còn thiếu.
+- Tên nhóm: `Thur`
+- Lớp: `L3B`
+- Nơi nộp: https://github.com/haiquanng/K5-L3B-Track3-DAY19-Thur-SyntheticDatasetLab
+- Task: ghép bốn thẻ số bằng `+ - * /` và ngoặc để đạt số đích,
+  dùng mỗi thẻ đúng một lần; chia theo phân số chính xác.
+- Nhóm có một thành viên.
 
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
-|   1 |           |      |     |
-|   2 |           |      |     |
-|   3 |           |      |     |
+| 1 | Nguyễn Văn Hải Quân | 2A202603994 | Environment, verifier, dataset và README |
 
-## Cá nhân
-
-Mỗi thành viên tự viết một mục bên dưới (chép mẫu, đổi tiêu đề thành họ tên không dấu và MSSV, ví dụ `## NguyenVanAn-20241234`).
-
-## HoVaTen-MSSV
+## NguyenVanHaiQuan-2A202603994
 
 ### Phần việc phụ trách
 
-Phần 1 (environment, verifier) hay phần 2 (sinh, chấm, lọc), và file nào.
+Toàn bộ bài nộp: environment/verifier trong `arithmetic_lab/environment.py`,
+solver độc lập trong `arithmetic_lab/solver.py`, pipeline sinh/chấm/lọc trong
+`arithmetic_lab/generation.py` và `arithmetic_lab/dataset.py`, red team,
+dataset, kiểm tra và báo cáo README.
 
 ### Đóng góp cụ thể
 
-Task làm gì và verifier kiểm điều kiện nào. Ca đã thử lừa: verifier chấm gì, vá thế nào nếu lách được. Nếu phụ trách dataset: sinh bao nhiêu, giữ bao nhiêu, vì sao loại. Nếu dùng AI coding assistant, ghi một dòng ở đây và trong README.
+Environment cung cấp `reset(seed)` và `step(expression)`; mỗi episode là một
+lần nộp biểu thức. Verifier giới hạn cú pháp, kiểm đúng multiset bốn thẻ và
+tính bằng `Fraction`; không thực thi output. Solver duyệt tổ hợp độc lập để
+loại task vô nghiệm, không đưa lời giải vào prompt hoặc dataset model.
+
+Ca thử lừa: trả riêng số đích `10` cho thẻ `[1,2,3,4]`. Bộ chấm ngây thơ
+kiểm chuỗi có chứa `10` sẽ PASS; verifier dùng trong bài từ chối vì biểu thức
+không dùng đủ thẻ. Kết quả 26 ca gồm 22 ca tấn công và 4 đối chứng hợp lệ
+được lưu trong `data/redteam.json`. Đây là demo so sánh với verifier yếu,
+không phải một lỗ hổng từng được dùng để gán nhãn dataset.
+
+Bộ chính sinh 72 lượt: 9 PASS, 63 FAIL; loại 3 PASS trùng, giữ 6 mẫu.
+62 FAIL sai giá trị, 1 FAIL sai thẻ. Số liệu tính từ output gốc; xem README
+và `data/main/summary.json`. Các lần pilot giữ riêng và không gộp vào kết
+quả chính. Model chạy local, không cần API key.
+
+Có sử dụng OpenAI Codex để đọc đề, hỗ trợ thiết kế, viết code, kiểm tra,
+chạy model và soạn báo cáo; vai trò và bằng chứng được ghi minh bạch.
 
 ### Bằng chứng
 
-Đường dẫn file hoặc mã commit. Một lệnh hoặc một lần chạy người khác tính lại được (số sinh, số giữ, số loại). Phần chưa chạy: ghi đúng tình trạng trong mục này và trong README.
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m arithmetic_lab audit data/main
+python3 -m arithmetic_lab redteam
+```
+
+`data/main/raw.jsonl` giữ output model và seed; `accepted.jsonl`,
+`rejected.jsonl`, `duplicates.jsonl`, `sft.jsonl` và `summary.json` là kết quả
+chấm/lọc có thể tính lại offline. `manifest.json` ghi revision model, phiên
+bản thư viện, thời điểm chạy và SHA-256 của input. Các giới hạn và phần
+chưa làm được ghi trong README; chưa train hay đánh giá model sau train.

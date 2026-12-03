@@ -62,8 +62,10 @@ def make_task(seed: int) -> Task:
     raise RuntimeError("Could not generate a solvable task")
 
 
-def messages_for(task: Task) -> list[dict]:
-    return [
+def messages_for(task: Task, prompt_version: str = "v1") -> list[dict]:
+    if prompt_version not in ("v1", "v2", "v3"):
+        raise ValueError(f"Unknown prompt version: {prompt_version}")
+    messages = [
         {"role": "system", "content": (
             "Solve an arithmetic puzzle. Use all four given numbers exactly once. "
             "Use only +, -, *, / and parentheses. Division is exact rational division. "
@@ -73,6 +75,33 @@ def messages_for(task: Task) -> list[dict]:
             "reply (1+2)*(3+4).")},
         {"role": "user", "content": f"Numbers: {list(task.numbers)}\nTarget: {task.target}"},
     ]
+    if prompt_version in ("v2", "v3"):
+        messages[0]["content"] = (
+            "Find an expression equal to the target using each of the four numbers "
+            "exactly once. Allowed: + - * / and parentheses. Return ONLY the expression. "
+            "No equals sign, explanations or extra numbers. "
+            "A simple sum is allowed: check the sum of all four numbers first. "
+            "If that fails, try multiplying two numbers then adding/subtracting the "
+            "other two, or other groupings. Check your arithmetic before answering. "
+            "Examples:\nNumbers [2, 4, 6, 8], target 20 -> 2+4+6+8\n"
+            "Numbers [2, 3, 4, 1], target 9 -> 2*3+4-1\n"
+            "Numbers [1, 2, 3, 4], target 21 -> (1+2)*(3+4)\n"
+            "Numbers [1, 3, 4, 6], target 24 -> 6/(1-3/4)"
+        )
+    if prompt_version == "v3":
+        a, b, c, d = task.numbers
+        # Fixed templates depend only on the cards, not target or solver output.
+        candidates = [f"{a}+{b}+{c}+{d}", f"{a}*{b}+{c}-{d}",
+                      f"({a}+{b})*({c}+{d})", f"{a}*{b}-{c}+{d}",
+                      f"({a}-{b})*({c}+{d})", f"({a}+{b})*{c}-{d}",
+                      f"{a}*{b}*{c}/{d}", f"({a}+{b}+{c})/{d}"]
+        random.Random(task.seed + 19000).shuffle(candidates)
+        messages[-1]["content"] += (
+            "\nSuggested candidates (not guaranteed to work):\n" + "\n".join(candidates)
+            + "\nCalculate and select a candidate that equals the target. You may "
+            "write another expression if none works. Return ONLY the expression."
+        )
+    return messages
 
 
 class InvalidExpression(ValueError):
@@ -150,10 +179,10 @@ class ArithmeticEnv:
         self.task = None
         self.done = False
 
-    def reset(self, seed: int) -> dict:
+    def reset(self, seed: int, prompt_version: str = "v1") -> dict:
         self.task = make_task(seed)
         self.done = False
-        return {"task": self.task.to_dict(), "messages": messages_for(self.task),
+        return {"task": self.task.to_dict(), "messages": messages_for(self.task, prompt_version),
                 "actions": self.actions}
 
     def step(self, expression: str) -> Verdict:

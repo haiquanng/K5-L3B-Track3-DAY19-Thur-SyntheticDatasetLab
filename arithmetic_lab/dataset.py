@@ -39,8 +39,11 @@ def read_jsonl(path: Path):
 
 
 def validate_config(config):
-    if not isinstance(config, dict) or set(config) != CONFIG_KEYS:
+    if (not isinstance(config, dict)
+            or set(config) - {"prompt_version"} != CONFIG_KEYS):
         raise ValueError(f"Config must have exactly these fields: {sorted(CONFIG_KEYS)}")
+    if config.get("prompt_version", "v1") not in ("v1", "v2", "v3"):
+        raise ValueError("prompt_version must be v1, v2 or v3")
     if not isinstance(config["model"], str) or not config["model"]:
         raise ValueError("model must be a nonempty Hugging Face repo ID")
     if not isinstance(config["revision"], str) or not re.fullmatch(r"[0-9a-f]{40}", config["revision"]):
@@ -76,7 +79,8 @@ def read_config(path: Path):
 def make_row(config, task_index: int, attempt: int, output: str) -> dict:
     seed = config["task_seeds"][task_index]
     task = make_task(seed)
-    return {"id": f"{seed}:{attempt}", "task": task.to_dict(), "messages": messages_for(task),
+    return {"id": f"{seed}:{attempt}", "task": task.to_dict(),
+            "messages": messages_for(task, config.get("prompt_version", "v1")),
             "attempt": attempt,
             "sampling_seed": config["sampling_seed"] + task_index * config["attempts_per_task"] + attempt,
             "output": output}
@@ -153,7 +157,9 @@ def validate_provenance(provenance: dict, config: dict):
 
 def save_run(root: Path, config: dict, rows: list[dict], provenance: dict):
     artifacts = build_artifacts(rows, config)
-    provenance = {"model": config["model"], "revision": config["revision"], **provenance}
+    provenance = dict(provenance)
+    provenance.setdefault("model", config["model"])
+    provenance.setdefault("revision", config["revision"])
     validate_provenance(provenance, config)
     root.mkdir(parents=True, exist_ok=True)
     write_json(root / "config.json", config)

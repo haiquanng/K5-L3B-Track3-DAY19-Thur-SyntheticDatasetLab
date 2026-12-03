@@ -8,6 +8,8 @@ Không cần cài package, model, API key hoặc kết nối mạng:
 python3 -m unittest discover -s tests -v
 python3 -m arithmetic_lab audit data/pilot
 python3 -m arithmetic_lab audit data/pilot-1.5b
+python3 -m arithmetic_lab audit data/pilot-v2
+python3 -m arithmetic_lab audit data/pilot-v3
 python3 -m arithmetic_lab audit data/main
 python3 -m arithmetic_lab redteam --out scratch/redteam.json
 python3 -m arithmetic_lab replay data/main --out scratch/replay
@@ -62,9 +64,17 @@ Ba họ task xen kẽ theo `seed % 3`:
 
 Đây là các họ sinh task, không phải nhãn độ khó được đo độc lập. Cùng seed
 tạo cùng task. Solver duyệt mọi cách kết hợp từng cặp giá trị bằng bốn phép
-tính, tính chính xác và memo các trạng thái thất bại. Prompt không có
-reference solution và không cho biết họ task. Có một ví dụ định dạng cố định
-trong system prompt, được lưu cùng mỗi output.
+tính, tính chính xác và memo các trạng thái thất bại. Prompt không nhận lời giải tham chiếu của task hiện tại từ solver
+và không cho biết họ task. Có một ví dụ định dạng cố định
+trong system prompt v1, được lưu cùng mỗi output.
+
+Prompt được pin trong config qua `prompt_version` (vắng trường này nghĩa là
+v1 để giữ tương thích với pilot đầu). v2 thêm bốn ví dụ cố định và gợi ý
+thử tổng trước. v3 giữ v2, thêm tám biểu thức gợi ý từ template cố định,
+đảo thứ tự theo seed. Chúng chỉ dùng thẻ số, không xem target hay kết quả
+solver và không được đánh dấu đúng/sai. Model có thể trả biểu thức khác.
+Vì thế đây là task có gợi ý ứng viên, không đo năng lực giải hoàn toàn tự do.
+Không task nào trong 24 task chính trùng cả thẻ và đích với ví dụ cố định.
 
 Verifier giới hạn 256 ký tự và 16 AST node; chỉ nhận chữ số ASCII, các phép
 toán và ngoặc. Mỗi thẻ phải xuất hiện đúng số lần trong multiset, không ghép
@@ -104,11 +114,22 @@ là hoàn thành. Output đang chạy được flush từng dòng; nếu bị ng
 
 ## Pilot và phạm vi báo cáo
 
-Giữ riêng pilot 0.5B và pilot 1.5B. Chọn model theo pilot nên đây là bước
-hiệu chỉnh, không phải benchmark độc lập. Main có task 0..23, gồm cả 0..5
+Giữ riêng bốn pilot: 0.5B/v1, 1.5B/v1, 1.5B/v2 và 1.5B/v3. Mỗi pilot
+6 task × 2 lượt. Ba pilot đầu đều 0/12 PASS; v3 có 1/12 PASS.
+Chọn model và prompt theo pilot nên đây là bước hiệu chỉnh, không phải
+benchmark độc lập. Main dùng 1.5B/v3, task 0..23, gồm cả 0..5
 đã thấy ở pilot; không gọi đây là held-out evaluation.
 
 Có một lời gọi smoke test 0.5B trước pilot để xác nhận MLX chạy được,
 output `14 * (5 - 7) = 20`; không thuộc các run được đăng ký và không được
-tính vào bất kỳ summary nào. Sau smoke test không thay đổi prompt/verifier.
+tính vào bất kỳ summary nào. Verifier không đổi điều kiện chấm; prompt
+được hiệu chỉnh có phiên bản như trên, và pilot cũ vẫn chấm theo prompt cũ.
 Các con số README đề cập riêng từng run có đầy đủ raw rows.
+
+## Kết quả cuối đã lưu
+
+Main: 72 lượt, 9 PASS (12,5%), 63 FAIL, 3 PASS trùng, 6 mẫu giữ.
+62 FAIL sai giá trị và 1 FAIL sai thẻ; 5 task có cả PASS lẫn FAIL,
+1 task toàn PASS, 18 task toàn FAIL. PASS theo họ: sum 0/24,
+mixed 8/24, 24 1/24. Sau dedupe còn mixed 5 mẫu và 24 1 mẫu.
+Mức khó chưa cân bằng; không dùng các con số này để khẳng định hiệu quả train.

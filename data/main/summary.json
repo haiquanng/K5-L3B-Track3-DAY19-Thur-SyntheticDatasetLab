@@ -1,0 +1,178 @@
+{
+  "generated": 72,
+  "passed": 9,
+  "failed": 63,
+  "kept": 6,
+  "duplicates": 3,
+  "pass_rate": 0.125,
+  "tasks": 24,
+  "attempts_per_task": 3,
+  "tasks_with_pass": 6,
+  "tasks_with_both": 5,
+  "tasks_all_pass": 1,
+  "tasks_all_fail": 18,
+  "rejection_reasons": {
+    "card_mismatch": 1,
+    "wrong_value": 62
+  },
+  "per_family": {
+    "24": {
+      "generated": 24,
+      "passed": 1
+    },
+    "mixed": {
+      "generated": 24,
+      "passed": 8
+    },
+    "sum": {
+      "generated": 24,
+      "passed": 0
+    }
+  },
+  "per_task": [
+    {
+      "seed": 0,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 1,
+      "family": "mixed",
+      "passed": 1,
+      "failed": 2
+    },
+    {
+      "seed": 2,
+      "family": "24",
+      "passed": 1,
+      "failed": 2
+    },
+    {
+      "seed": 3,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 4,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 5,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 6,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 7,
+      "family": "mixed",
+      "passed": 2,
+      "failed": 1
+    },
+    {
+      "seed": 8,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 9,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 10,
+      "family": "mixed",
+      "passed": 1,
+      "failed": 2
+    },
+    {
+      "seed": 11,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 12,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 13,
+      "family": "mixed",
+      "passed": 1,
+      "failed": 2
+    },
+    {
+      "seed": 14,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 15,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 16,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 17,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 18,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 19,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 20,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 21,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 22,
+      "family": "mixed",
+      "passed": 3,
+      "failed": 0
+    },
+    {
+      "seed": 23,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    }
+  ]
+}
