@@ -11,6 +11,7 @@ from .environment import VERIFIER_VERSION, make_task, messages_for, verify
 
 CONFIG_KEYS = {"model", "revision", "task_seeds", "attempts_per_task", "sampling_seed",
                "temperature", "top_p", "max_tokens"}
+OPTIONAL_CONFIG_KEYS = {"prompt_version", "mode", "study_sha256", "study_split"}
 ROW_KEYS = {"id", "task", "messages", "attempt", "sampling_seed", "output"}
 
 
@@ -40,10 +41,21 @@ def read_jsonl(path: Path):
 
 def validate_config(config):
     if (not isinstance(config, dict)
-            or set(config) - {"prompt_version"} != CONFIG_KEYS):
+            or set(config) - OPTIONAL_CONFIG_KEYS != CONFIG_KEYS):
         raise ValueError(f"Config must have exactly these fields: {sorted(CONFIG_KEYS)}")
     if config.get("prompt_version", "v1") not in ("v1", "v2", "v3"):
         raise ValueError("prompt_version must be v1, v2 or v3")
+    if config.get("mode", "expression-v1") not in ("expression-v1", "steps-v1"):
+        raise ValueError("mode must be expression-v1 or steps-v1")
+    if config.get("mode") == "steps-v1" and config.get("prompt_version", "v1") not in ("v1", "v2"):
+        raise ValueError("Stepped mode supports prompt v1 or v2")
+    if ("study_sha256" in config) != ("study_split" in config):
+        raise ValueError("Study fingerprint and split must be specified together")
+    if "study_sha256" in config:
+        if (not isinstance(config["study_sha256"], str)
+                or not re.fullmatch(r"[0-9a-f]{64}", config["study_sha256"])
+                or config["study_split"] not in ("calibration", "evaluation")):
+            raise ValueError("Invalid study fingerprint or split")
     if not isinstance(config["model"], str) or not config["model"]:
         raise ValueError("model must be a nonempty Hugging Face repo ID")
     if not isinstance(config["revision"], str) or not re.fullmatch(r"[0-9a-f]{40}", config["revision"]):
@@ -91,6 +103,27 @@ def build_artifacts(rows: list[dict], config: dict) -> dict:
     expected_count = len(config["task_seeds"]) * config["attempts_per_task"]
     if len(rows) != expected_count:
         raise ValueError(f"Incomplete run: expected {expected_count} rows, got {len(rows)}")
+    if config.get("mode") == "steps-v1":
+        from .trajectories import label_episode
+        labeled = [label_episode(row, config, i // config["attempts_per_task"],
+                                 i % config["attempts_per_task"]) for i, row in enumerate(rows)]
+        return _partition_artifacts(labeled, config)
+    labeled = []
+    for index, seed in enumerate(config["task_seeds"]):
+        task = make_task(seed)
+        for attempt in range(config["attempts_per_task"]):
+            row = rows[index * config["attempts_per_task"] + attempt]
+            if not isinstance(row, dict) or set(row) != ROW_KEYS or not isinstance(row["output"], str):
+                raise ValueError("Invalid raw row schema")
+            expected = make_row(config, index, attempt, row["output"])
+            if json.dumps(row, sort_keys=True) != json.dumps(expected, sort_keys=True):
+                raise ValueError(f"Task, prompt, order or seed mismatch for {seed}:{attempt}")
+            labeled.append({**row, "verdict": verify(task, row["output"]).to_dict()})
+    return _partition_artifacts(labeled, config)
+
+
+def _partition_artifacts(labeled_rows: list[dict], config: dict) -> dict:
+    """Partition verified rows; shared by expression and trajectory replay."""
     accepted, rejected, duplicates = [], [], []
     seen = set()
     per_task = []
@@ -100,23 +133,16 @@ def build_artifacts(rows: list[dict], config: dict) -> dict:
         passed = 0
         family = family_counts.setdefault(task.family, {"generated": 0, "passed": 0})
         for attempt in range(config["attempts_per_task"]):
-            row = rows[index * config["attempts_per_task"] + attempt]
-            if not isinstance(row, dict) or set(row) != ROW_KEYS or not isinstance(row["output"], str):
-                raise ValueError("Invalid raw row schema")
-            expected = make_row(config, index, attempt, row["output"])
-            # JSON serialization distinguishes bools from integer indices/seeds.
-            if json.dumps(row, sort_keys=True) != json.dumps(expected, sort_keys=True):
-                raise ValueError(f"Task, prompt, order or seed mismatch for {seed}:{attempt}")
-            verdict = verify(task, row["output"])
-            labeled = {**row, "verdict": verdict.to_dict()}
-            passed += int(verdict.passed)
+            labeled = labeled_rows[index * config["attempts_per_task"] + attempt]
+            verdict = labeled["verdict"]
+            passed += int(verdict["passed"])
             family["generated"] += 1
-            family["passed"] += int(verdict.passed)
-            if not verdict.passed:
+            family["passed"] += int(verdict["passed"])
+            if not verdict["passed"]:
                 rejected.append(labeled)
                 continue
             # Same task semantics, same AST: whitespace/parentheses don't add data.
-            key = (tuple(sorted(task.numbers)), task.target, verdict.canonical)
+            key = (tuple(sorted(task.numbers)), task.target, verdict["canonical"])
             if key in seen:
                 duplicates.append(labeled)
             else:
@@ -126,9 +152,9 @@ def build_artifacts(rows: list[dict], config: dict) -> dict:
                          "failed": config["attempts_per_task"] - passed})
     total_passed = len(accepted) + len(duplicates)
     summary = {
-        "generated": len(rows), "passed": total_passed, "failed": len(rejected),
+        "generated": len(labeled_rows), "passed": total_passed, "failed": len(rejected),
         "kept": len(accepted), "duplicates": len(duplicates),
-        "pass_rate": round(total_passed / len(rows), 6),
+        "pass_rate": round(total_passed / len(labeled_rows), 6),
         "tasks": len(per_task), "attempts_per_task": config["attempts_per_task"],
         "tasks_with_pass": sum(t["passed"] > 0 for t in per_task),
         "tasks_with_both": sum(t["passed"] > 0 and t["failed"] > 0 for t in per_task),
@@ -137,8 +163,20 @@ def build_artifacts(rows: list[dict], config: dict) -> dict:
         "rejection_reasons": dict(sorted(Counter(r["verdict"]["code"] for r in rejected).items())),
         "per_family": dict(sorted(family_counts.items())), "per_task": per_task,
     }
-    sft = [{"source_id": row["id"], "messages": row["messages"] +
-            [{"role": "assistant", "content": row["output"].strip()}]} for row in accepted]
+    stepped = config.get("mode") == "steps-v1"
+    sft = [{"source_id": row["id"],
+            "messages": (row["turns"][-1]["messages"] +
+                         [{"role": "assistant", "content": row["turns"][-1]["output"]}]
+                         if stepped else row["messages"] +
+                         [{"role": "assistant", "content": row["output"].strip()}])}
+           for row in accepted]
+    if "mode" in config:
+        summary["mode"] = config["mode"]
+        summary["model_calls"] = (sum(len(row["turns"]) for row in labeled_rows)
+                                  if stepped else len(labeled_rows))
+    if stepped:
+        summary["accepted_actions"] = sum(t["accepted"] for row in labeled_rows
+                                          for t in row["transitions"])
     return {"accepted.jsonl": accepted, "rejected.jsonl": rejected,
             "duplicates.jsonl": duplicates, "sft.jsonl": sft, "summary.json": summary}
 
@@ -153,16 +191,30 @@ def validate_provenance(provenance: dict, config: dict):
             or provenance.get("model") != config["model"]
             or provenance.get("revision") != config["revision"]):
         raise ValueError("Provenance must name a backend and match config model/revision")
+    if config.get("study_split") == "evaluation":
+        if (provenance.get("source_dirty") is not False
+                or not isinstance(provenance.get("git_commit"), str)
+                or re.fullmatch(r"[0-9a-f]{40}", provenance["git_commit"]) is None
+                or not isinstance(provenance.get("source_sha256"), str)
+                or re.fullmatch(r"[0-9a-f]{64}", provenance["source_sha256"]) is None):
+            raise ValueError("Evaluation provenance must record a clean committed source snapshot")
 
 
-def save_run(root: Path, config: dict, rows: list[dict], provenance: dict):
+def save_run(root: Path, config: dict, rows: list[dict], provenance: dict, study: dict | None = None):
     artifacts = build_artifacts(rows, config)
+    if "study_sha256" in config:
+        from .study import check_study_config
+        check_study_config(config, study)
+    elif study is not None:
+        raise ValueError("Run config must pin the supplied study")
     provenance = dict(provenance)
     provenance.setdefault("model", config["model"])
     provenance.setdefault("revision", config["revision"])
     validate_provenance(provenance, config)
     root.mkdir(parents=True, exist_ok=True)
     write_json(root / "config.json", config)
+    if study is not None:
+        write_json(root / "study.json", study)
     write_jsonl(root / "raw.jsonl", rows)
     for name, value in artifacts.items():
         (write_jsonl if name.endswith(".jsonl") else write_json)(root / name, value)
@@ -176,6 +228,9 @@ def save_run(root: Path, config: dict, rows: list[dict], provenance: dict):
 
 def audit(root: Path) -> dict:
     config = read_config(root / "config.json")
+    if "study_sha256" in config:
+        from .study import check_study_config
+        check_study_config(config, read_json(root / "study.json"))
     manifest = read_json(root / "manifest.json")
     if (not isinstance(manifest, dict) or manifest.get("status") != "complete"
             or manifest.get("verifier_version") != VERIFIER_VERSION

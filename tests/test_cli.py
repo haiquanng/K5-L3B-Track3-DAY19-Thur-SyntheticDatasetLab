@@ -46,6 +46,31 @@ class CLITests(unittest.TestCase):
             self.assertIn("error:", result.stderr)
             self.assertNotIn("Traceback", result.stderr)
 
+    def test_study_check_and_trajectory_replay_work_offline(self):
+        result = self.run_cli("study-check", "config/study.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["semantic_overlap"], 0)
+        from test_trajectory_dataset import CONFIG as STEP_CONFIG, fixture_rows as step_rows
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "source"
+            destination = Path(tmp) / "replay"
+            save_run(root, STEP_CONFIG, step_rows(), {"backend": "test fixture"})
+            result = self.run_cli("replay", root, "--out", destination)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            for file in root.iterdir():
+                self.assertEqual(file.read_bytes(), (destination / file.name).read_bytes())
+            result = self.run_cli("compare", root, root)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+
+    def test_step_redteam_checks_action_protocol(self):
+        result = self.run_cli("redteam", "--mode", "steps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["mismatches"], 0)
+        self.assertEqual(report["valid_controls"], 3)
+        self.assertGreaterEqual(report["attacks_blocked"], 15)
+
 
 if __name__ == "__main__":
     unittest.main()

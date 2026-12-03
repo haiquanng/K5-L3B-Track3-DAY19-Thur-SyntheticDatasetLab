@@ -13,6 +13,7 @@ def main() -> int:
     generate = commands.add_parser("generate", help="Run a real local model (requires MLX)")
     generate.add_argument("--config", type=Path, default=Path("config/experiment.json"))
     generate.add_argument("--out", type=Path, required=True)
+    generate.add_argument("--study", type=Path, help="Pinned study manifest for calibration/evaluation runs")
     check = commands.add_parser("audit", help="Offline verification of every saved artifact")
     check.add_argument("run", type=Path)
     replay = commands.add_parser("replay", help="Rebuild labels and metrics offline into a new directory")
@@ -20,6 +21,13 @@ def main() -> int:
     replay.add_argument("--out", type=Path, required=True)
     redteam = commands.add_parser("redteam", help="Check explicit attacks and valid controls")
     redteam.add_argument("--out", type=Path)
+    redteam.add_argument("--mode", choices=("expression", "steps"), default="expression")
+    study_check = commands.add_parser("study-check", help="Validate the frozen disjoint evaluation protocol")
+    study_check.add_argument("study", type=Path)
+    compare = commands.add_parser("compare", help="Audited paired comparison of the held-out runs")
+    compare.add_argument("expression", type=Path)
+    compare.add_argument("steps", type=Path)
+    compare.add_argument("--out", type=Path)
     args = parser.parse_args()
     try:
         if args.command == "audit":
@@ -31,9 +39,29 @@ def main() -> int:
             audit(args.run)
             result = save_run(args.out, read_config(args.run / "config.json"),
                               read_jsonl(args.run / "raw.jsonl"),
-                              read_json(args.run / "manifest.json")["provenance"])
+                              read_json(args.run / "manifest.json")["provenance"],
+                              study=read_json(args.run / "study.json")
+                              if (args.run / "study.json").exists() else None)
+        elif args.command == "study-check":
+            from .study import fingerprint, validate_study
+            study = validate_study(read_json(args.study))
+            result = {"study_sha256": fingerprint(study),
+                      "calibration_tasks": len(study["calibration_task_seeds"]),
+                      "evaluation_tasks": len(study["evaluation_task_seeds"]),
+                      "evaluation_task_seeds": study["evaluation_task_seeds"],
+                      "semantic_overlap": 0}
+        elif args.command == "compare":
+            from .comparison import compare_runs
+            result = compare_runs(args.expression, args.steps)
+            if args.out:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                write_json(args.out, result)
         elif args.command == "redteam":
-            result = run_redteam()
+            if args.mode == "steps":
+                from .redteam import run_step_redteam
+                result = run_step_redteam()
+            else:
+                result = run_redteam()
             if args.out:
                 args.out.parent.mkdir(parents=True, exist_ok=True)
                 write_json(args.out, result)
@@ -41,7 +69,7 @@ def main() -> int:
             return 1 if result["mismatches"] else 0
         else:
             from .generation import generate_run
-            result = generate_run(args.config, args.out)
+            result = generate_run(args.config, args.out, study_path=args.study)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (ValueError, OSError, RuntimeError) as exc:

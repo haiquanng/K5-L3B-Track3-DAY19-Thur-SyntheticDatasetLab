@@ -1,0 +1,74 @@
+{
+  "generated": 18,
+  "passed": 2,
+  "failed": 16,
+  "kept": 1,
+  "duplicates": 1,
+  "pass_rate": 0.111111,
+  "tasks": 6,
+  "attempts_per_task": 3,
+  "tasks_with_pass": 1,
+  "tasks_with_both": 1,
+  "tasks_all_pass": 0,
+  "tasks_all_fail": 5,
+  "rejection_reasons": {
+    "invalid_action": 1,
+    "unavailable_card": 7,
+    "wrong_value": 8
+  },
+  "per_family": {
+    "24": {
+      "generated": 6,
+      "passed": 0
+    },
+    "mixed": {
+      "generated": 6,
+      "passed": 0
+    },
+    "sum": {
+      "generated": 6,
+      "passed": 2
+    }
+  },
+  "per_task": [
+    {
+      "seed": 100,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 101,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 102,
+      "family": "sum",
+      "passed": 2,
+      "failed": 1
+    },
+    {
+      "seed": 103,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 104,
+      "family": "24",
+      "passed": 0,
+      "failed": 3
+    },
+    {
+      "seed": 105,
+      "family": "sum",
+      "passed": 0,
+      "failed": 3
+    }
+  ],
+  "mode": "steps-v1",
+  "model_calls": 48,
+  "accepted_actions": 40
+}

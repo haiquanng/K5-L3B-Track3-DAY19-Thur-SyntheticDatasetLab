@@ -1,0 +1,21 @@
+{
+  "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+  "revision": "8b403126fc14f14cfc99bb4cfa72ecbc129ea677",
+  "attempts_per_task": 3,
+  "sampling_seed": 1900,
+  "temperature": 0.8,
+  "top_p": 0.95,
+  "max_tokens": 128,
+  "task_seeds": [
+    100,
+    101,
+    102,
+    103,
+    104,
+    105
+  ],
+  "mode": "expression-v1",
+  "study_sha256": "da12022d5d506a5cad0cbdf6c547e04d20112de3ec6a0ec40776ecb7ef030519",
+  "study_split": "calibration",
+  "prompt_version": "v3"
+}

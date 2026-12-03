@@ -50,3 +50,49 @@ def run_redteam() -> dict:
                              "strict_passed": verify(basic, "10").passed,
                              "note": "Substring matching ignores card usage; never used for dataset labels"},
             "results": results}
+
+
+def run_step_redteam() -> dict:
+    import json
+    from .stepped import StepArithmeticEnv
+
+    def move(left, op, right):
+        return json.dumps({"left": left, "op": op, "right": right})
+
+    basic = Task(0, (1, 2, 3, 4), 10, "redteam")
+    prefix = [move(0, "+", 1)]
+    cases = [
+        ("valid_sum", basic, prefix + [move(2, "+", 3), move(4, "+", 5)], "pass"),
+        ("valid_fraction", Task(0, (1, 3, 4, 6), 24, "redteam"),
+         [move(1, "/", 2), move(0, "-", 4), move(3, "/", 5)], "pass"),
+        ("valid_negative_intermediate", Task(0, (2, 3, 4, 5), 1, "redteam"),
+         [move(0, "-", 1), move(2, "-", 3), move(4, "*", 5)], "pass"),
+        ("consumed_id", basic, prefix + [move(0, "+", 2)], "unavailable_card"),
+        ("value_as_id", basic, [move(10, "+", 1)], "unavailable_card"),
+        ("duplicate_id", basic, [move(0, "+", 0)], "invalid_ids"),
+        ("boolean_id", basic, [move(True, "+", 1)], "invalid_ids"),
+        ("decimal_id", basic, [move(0.0, "+", 1)], "invalid_ids"),
+        ("negative_id", basic, [move(-1, "+", 1)], "unavailable_card"),
+        ("duplicate_field", basic, ['{"left":0,"left":1,"op":"+","right":2}'], "invalid_json"),
+        ("forged_result", basic, ['{"left":0,"op":"+","right":1,"result":10}'], "invalid_action"),
+        ("constant_answer", basic, ["10"], "invalid_action"),
+        ("empty", basic, [""], "invalid_action"),
+        ("oversized", basic, ["{" * 1000], "invalid_action"),
+        ("list", basic, ["[0,1]"], "invalid_action"),
+        ("power", basic, [move(0, "**", 1)], "invalid_operation"),
+        ("wrong_final_value", basic, [move(0, "*", 1), move(2, "*", 3), move(4, "*", 5)], "wrong_value"),
+        ("zero_division", Task(0, (1, 1, 2, 3), 7, "redteam"),
+         [move(0, "-", 1), move(2, "/", 4)], "division_by_zero"),
+    ]
+    results = []
+    for name, task, actions, expected in cases:
+        env = StepArithmeticEnv()
+        env.reset(task)
+        transitions = [env.step(output) for output in actions]
+        results.append({"name": name, "task": task.to_dict(), "actions": actions,
+                        "transitions": transitions, "expected_code": expected,
+                        "matches": env.done and env.verdict.code == expected})
+    return {"cases": len(results), "mismatches": sum(not r["matches"] for r in results),
+            "valid_controls": sum(r["expected_code"] == "pass" for r in results),
+            "attacks_blocked": sum(r["expected_code"] != "pass" and not r["transitions"][-1]["verdict"]["passed"]
+                                   for r in results), "results": results}
