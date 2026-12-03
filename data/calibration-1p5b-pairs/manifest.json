@@ -1,0 +1,29 @@
+{
+  "status": "complete",
+  "verifier_version": "1.0",
+  "config_sha256": "70dbe7894d8c70ebb04cd74e961d65da4d18b8f28f7d95550ec250247e4ff4fa",
+  "raw_sha256": "79e7c32093dc7c6a3281319b0f0fc07a7cc86d045c920a95767522772f00f54e",
+  "provenance": {
+    "backend": "mlx-lm",
+    "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+    "revision": "8b403126fc14f14cfc99bb4cfa72ecbc129ea677",
+    "git_commit": "0db384d00d3b7673ffcc50f0cadea54611217bd4",
+    "source_dirty": true,
+    "source_sha256": "8e76aef09118778f57f78ca23e7ba8b457322d6085a9f4b704dc642567b999e3",
+    "started_at_utc": "2026-12-03T09:54:48.526870+00:00",
+    "platform": "macOS-15.5-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.10",
+    "packages": {
+      "mlx": "0.32.5",
+      "mlx-lm": "0.32.2",
+      "transformers": "5.25.1",
+      "huggingface-hub": "2.5.0",
+      "numpy": "2.5.5"
+    },
+    "mode": "expression-v1",
+    "note": "Each recorded call is real; no solver answers injected, action repairs or retries",
+    "finished_at_utc": "2026-12-03T09:55:04.068735+00:00",
+    "elapsed_seconds": 15.531
+  }
+}

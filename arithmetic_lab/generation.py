@@ -10,7 +10,7 @@ import subprocess
 import time
 
 from .dataset import make_row, read_config, read_json, save_run, write_json
-from .environment import ArithmeticEnv
+from .environment import ArithmeticEnv, submission_messages
 
 
 def source_state() -> dict:
@@ -62,15 +62,27 @@ def generate_run(config_path: Path, out: Path, study_path: Path | None = None) -
     sampler = make_sampler(temp=config["temperature"], top_p=config["top_p"])
     env = ArithmeticEnv()
 
-    def respond(messages):
+    def respond(messages, cards=None):
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        return generate(model, tokenizer, prompt=prompt, max_tokens=config["max_tokens"],
-                        sampler=sampler, verbose=False)
+        processors = None
+        limit = config["max_tokens"]
+        if config.get("prompt_version") == "v9" and cards is None:
+            limit = min(limit, 144)
+        if config.get("prompt_version") in ("v7", "v10", "v11") or (config.get("prompt_version") == "v9" and cards is not None):
+            from .guided import expression_processor
+            processors = [expression_processor(tokenizer, cards)]
+        elif config.get("prompt_version") == "v8":
+            from .guided import choice_processor
+            processors = [choice_processor(tokenizer, 16)]
+            limit = 1
+        return generate(model, tokenizer, prompt=prompt, max_tokens=limit, sampler=sampler,
+                        logits_processors=processors, verbose=False)
 
     # Flush every raw response so interrupted runs remain inspectable. A partial
     # run has no complete manifest and is rejected by the offline audit.
     with (out / "raw.jsonl").open("w", encoding="utf-8") as raw:
         for index, seed in enumerate(config["task_seeds"]):
+            predictions = None
             for attempt in range(config["attempts_per_task"]):
                 base_seed = config["sampling_seed"] + index * config["attempts_per_task"] + attempt
                 # Same initial seed per paired episode; later stepped calls
@@ -82,7 +94,18 @@ def generate_run(config_path: Path, out: Path, study_path: Path | None = None) -
                     code = label_episode(row, config, index, attempt)["verdict"]["code"]
                 else:
                     observation = env.reset(seed, config.get("prompt_version", "v1"))
-                    row = make_row(config, index, attempt, respond(observation["messages"]))
+                    messages = observation["messages"]
+                    draft = None
+                    if config.get("prompt_version") == "v9":
+                        draft = respond(messages)
+                        messages = submission_messages(env.task, draft)
+                    elif config.get("prompt_version") == "v11":
+                        from .model_calculator import final_messages, predict_values
+                        if predictions is None:
+                            predictions = predict_values(model, tokenizer, env.task)
+                            mx.random.seed(base_seed)
+                        messages = final_messages(env.task, predictions)
+                    row = make_row(config, index, attempt, respond(messages, env.task.numbers), draft, predictions)
                     code = env.step(row["output"]).code
                 raw.write(json.dumps(row, ensure_ascii=False) + "\n")
                 raw.flush()

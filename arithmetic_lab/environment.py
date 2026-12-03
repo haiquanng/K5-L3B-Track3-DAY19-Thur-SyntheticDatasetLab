@@ -62,8 +62,94 @@ def make_task(seed: int) -> Task:
     raise RuntimeError("Could not generate a solvable task")
 
 
+def pair_sheet(numbers: tuple[int, ...]) -> str:
+    """All three disjoint pairings. Each value uses exactly two input positions."""
+    def values(a, b):
+        return (f"{a}+{b}={a+b}, {a}*{b}={a*b}, {a}-{b}={a-b}, "
+                f"{b}-{a}={b-a}, {a}/{b}={Fraction(a, b)}, {b}/{a}={Fraction(b, a)}")
+
+    a, b, c, d = numbers
+    return "\n".join(f"[{values(x, y)}] and [{values(z, w)}]"
+                     for x, y, z, w in ((a, b, c, d), (a, c, b, d), (a, d, b, c)))
+
+
+def suggested_expressions(task: Task) -> list[str]:
+    a, b, c, d = task.numbers
+    candidates = [f"{a}+{b}+{c}+{d}", f"{a}*{b}+{c}-{d}",
+                  f"({a}+{b})*({c}+{d})", f"{a}*{b}-{c}+{d}",
+                  f"({a}-{b})*({c}+{d})", f"({a}+{b})*{c}-{d}",
+                  f"{a}*{b}*{c}/{d}", f"({a}+{b}+{c})/{d}"]
+    random.Random(task.seed + 19000).shuffle(candidates)
+    return candidates
+
+
 def messages_for(task: Task, prompt_version: str = "v1") -> list[dict]:
-    if prompt_version not in ("v1", "v2", "v3"):
+    if prompt_version == "v11":
+        # At reset the numerical model estimates are still to be collected.
+        return messages_for(task, "v1")
+    if prompt_version == "v10":
+        from .guided import inverse_worksheet
+        return [
+            {"role": "system", "content":
+             "Solve a four-card arithmetic puzzle. Each row describes a possible expression. "
+             "The calculator shows the value of its right operand and the value needed to "
+             "reach the target. Find a row where these two numbers are equal and copy "
+             "its expression. If no row matches, write your own expression. "
+             "Reply with only an expression using the original cards exactly once."},
+            {"role": "user", "content": f"Cards {list(task.numbers)}, target {task.target}\n"
+             + inverse_worksheet(task) + "\nCopy the expression with matching values, or solve freely."}]
+    if prompt_version == "v9":
+        a, b, c, d = task.numbers
+        return [{"role": "system", "content":
+                 "You have a short worksheet before submitting the final four-card expression. "
+                 "Evaluate each trial numerically. If it reaches the target, record it and stop. "
+                 "Otherwise try another grouping. Use each of the four cards once."},
+                {"role": "user", "content": f"Cards: {a}, {b}, {c}, {d}. Target: {task.target}.\n"
+                 f"First try {a}+{b}+{c}+{d}. Next try {a}*{b}+{c}-{d}. "
+                 "If neither works, try another expression using + - * / and parentheses. "
+                 "Use short equation lines."}]
+    if prompt_version in ("v7", "v8"):
+        from .guided import worksheet
+        lines = [f"{chr(65+i)}. {x}{op}{y}    =    {u} {op} {v}"
+                 for i, ((x, u), op, (y, v)) in enumerate(worksheet(task))]
+        instruction = ("Reply with the four-card expression. You may also write your own expression."
+                       if prompt_version == "v7" else "Reply with the letter of your chosen row.")
+        return [
+            {"role": "system", "content":
+             "Find the target using the four cards once each. On each row the calculator "
+             "has simplified the left and right sides of the final operation. Compute that "
+             "last operation and choose a row whose value equals the target. Some puzzles "
+             "have no correct row. " + instruction},
+            {"role": "user", "content": f"Cards: {list(task.numbers)}\nTarget: {task.target}\n"
+             + "\n".join(lines) + f"\nTarget: {task.target}. " + instruction},
+        ]
+    if prompt_version == "v6":
+        return [
+            {"role": "system", "content": (
+                "Use four number cards exactly once to reach the target using + - * / "
+                "and parentheses. Fill in a short arithmetic worksheet. First write out the "
+                "sum of all four cards and compute its value. If it misses, test products, "
+                "differences, divisions or other groupings on subsequent lines. Compute the "
+                "value of each trial. Once a trial reaches the target, copy its expression "
+                "on one last line starting with FINAL:. Use only the original cards on that line.\n"
+                "Example for [1, 2, 3, 4], target 21:\n"
+                "1+2+3+4 = 10\n(1+2)*(3+4) = 21\nFINAL: (1+2)*(3+4)")},
+            {"role": "user", "content": f"Numbers: {list(task.numbers)}\nTarget: {task.target}"},
+        ]
+    if prompt_version == "v5":
+        messages = messages_for(task, "v4")
+        messages[0]["content"] = (
+            "Solve the four-card target puzzle. Use each card exactly once and only "
+            "+ - * / and parentheses. You may use a few lines for trial arithmetic. "
+            "Check the sum and the product of the first two cards plus or minus the others, "
+            "then try other combinations if needed. Submit exactly one final line, "
+            "FINAL: followed by the expression using the original cards. "
+            "For example, with [1,2,3,4] targeting 21 the final line is FINAL: (1+2)*(3+4)."
+        )
+        messages[-1]["content"] = messages[-1]["content"].replace(
+            "Return ONLY the expression.", "End with FINAL: and your single expression.")
+        return messages
+    if prompt_version not in ("v1", "v2", "v3", "v4"):
         raise ValueError(f"Unknown prompt version: {prompt_version}")
     messages = [
         {"role": "system", "content": (
@@ -75,7 +161,7 @@ def messages_for(task: Task, prompt_version: str = "v1") -> list[dict]:
             "reply (1+2)*(3+4).")},
         {"role": "user", "content": f"Numbers: {list(task.numbers)}\nTarget: {task.target}"},
     ]
-    if prompt_version in ("v2", "v3"):
+    if prompt_version in ("v2", "v3", "v4"):
         messages[0]["content"] = (
             "Find an expression equal to the target using each of the four numbers "
             "exactly once. Allowed: + - * / and parentheses. Return ONLY the expression. "
@@ -88,24 +174,58 @@ def messages_for(task: Task, prompt_version: str = "v1") -> list[dict]:
             "Numbers [1, 2, 3, 4], target 21 -> (1+2)*(3+4)\n"
             "Numbers [1, 3, 4, 6], target 24 -> 6/(1-3/4)"
         )
-    if prompt_version == "v3":
-        a, b, c, d = task.numbers
-        # Fixed templates depend only on the cards, not target or solver output.
-        candidates = [f"{a}+{b}+{c}+{d}", f"{a}*{b}+{c}-{d}",
-                      f"({a}+{b})*({c}+{d})", f"{a}*{b}-{c}+{d}",
-                      f"({a}-{b})*({c}+{d})", f"({a}+{b})*{c}-{d}",
-                      f"{a}*{b}*{c}/{d}", f"({a}+{b}+{c})/{d}"]
-        random.Random(task.seed + 19000).shuffle(candidates)
+    if prompt_version in ("v3", "v4"):
         messages[-1]["content"] += (
-            "\nSuggested candidates (not guaranteed to work):\n" + "\n".join(candidates)
+            "\nSuggested candidates (not guaranteed to work):\n" + "\n".join(suggested_expressions(task))
             + "\nCalculate and select a candidate that equals the target. You may "
             "write another expression if none works. Return ONLY the expression."
+        )
+    if prompt_version == "v4":
+        messages[-1]["content"] += (
+            "\nPair calculations, grouped into disjoint pairs. Within a row, combine "
+            "one value from each bracket to reach the target. You can also use a "
+            "different grouping. Substitute the original cards in the final expression.\n"
+            + pair_sheet(task.numbers)
         )
     return messages
 
 
+def submission_messages(task, draft):
+    return messages_for(task, "v9") + [{"role": "assistant", "content": draft},
+            {"role": "user", "content": f"Now submit one expression equal to {task.target}. "
+             f"Use exactly the original four cards {list(task.numbers)}. Output only the expression."}]
+
+
 class InvalidExpression(ValueError):
     pass
+
+
+def submitted_answer(output: str, prompt_version: str) -> str | None:
+    """Take only the explicit final submission in worksheet mode, even if a trial was correct."""
+    if prompt_version not in ("v5", "v6"):
+        return output
+    if not isinstance(output, str) or len(output) > 4096:
+        return None
+    lines = output.rstrip(" \t\r\n").split("\n")
+    finals = [i for i, line in enumerate(lines) if line.lstrip(" \t").upper().startswith("FINAL:")]
+    if not lines or finals != [len(lines) - 1]:
+        return None
+    return lines[-1].lstrip(" \t")[len("FINAL:"):].strip(" \t")
+
+
+def score_response(task: Task, output: str, prompt_version: str) -> Verdict:
+    if prompt_version == "v8":
+        from .guided import worksheet
+        if not isinstance(output, str) or re.fullmatch("[A-P]", output) is None:
+            return Verdict(False, "invalid_choice", "Expected one offered letter A through P")
+        (left, _), op, (right, _) = worksheet(task)[ord(output) - ord("A")]
+        return verify(task, f"{left}{op}{right}")
+    if prompt_version not in ("v5", "v6"):
+        return verify(task, output)
+    answer = submitted_answer(output, prompt_version)
+    if answer is None:
+        return Verdict(False, "invalid_submission", "Expected one final submission on the last line")
+    return verify(task, answer)
 
 
 def verify(task: Task, output: str) -> Verdict:
@@ -182,6 +302,7 @@ class ArithmeticEnv:
     def reset(self, seed: int, prompt_version: str = "v1") -> dict:
         self.task = make_task(seed)
         self.done = False
+        self.prompt_version = prompt_version
         return {"task": self.task.to_dict(), "messages": messages_for(self.task, prompt_version),
                 "actions": self.actions}
 
@@ -189,4 +310,4 @@ class ArithmeticEnv:
         if self.task is None or self.done:
             raise RuntimeError("Call reset before submitting one action per episode")
         self.done = True
-        return verify(self.task, expression)
+        return score_response(self.task, expression, self.prompt_version)

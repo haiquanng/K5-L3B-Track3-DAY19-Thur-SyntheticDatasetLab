@@ -40,3 +40,10 @@ jobs:
         run: |
           python -m arithmetic_lab compare data/evaluation-expression data/evaluation-steps --out /tmp/lab19-comparison.json
           diff -u data/comparison.json /tmp/lab19-comparison.json
+      - name: Audit completed expression calibration runs
+        run: |
+          for run in data/calibration-1p5b-* data/calibration-4b-*; do
+            python -m arithmetic_lab audit "$run"
+          done
+          python -m arithmetic_lab replay data/calibration-1p5b-numeric --out /tmp/lab19-numeric
+          diff -ru data/calibration-1p5b-numeric /tmp/lab19-numeric

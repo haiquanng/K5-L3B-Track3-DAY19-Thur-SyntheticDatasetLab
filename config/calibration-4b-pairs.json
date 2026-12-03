@@ -1,0 +1,25 @@
+{
+  "model": "mlx-community/Qwen3-4B-Instruct-2507-4bit",
+  "revision": "50d427756c6b1b2fe0c0a10f67fbda1fc8e82c1b",
+  "attempts_per_task": 2,
+  "sampling_seed": 6200,
+  "temperature": 0.8,
+  "top_p": 0.95,
+  "max_tokens": 128,
+  "task_seeds": [
+    2000,
+    2001,
+    2002,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012
+  ],
+  "mode": "expression-v1",
+  "prompt_version": "v4"
+}

@@ -80,3 +80,7 @@ python3 -m arithmetic_lab audit data/evaluation-steps
 python3 -m arithmetic_lab compare data/evaluation-expression data/evaluation-steps
 python3 -m arithmetic_lab redteam --mode steps
 ```
+
+### Bộ mẫu bổ sung
+
+Trên 12 bài hiệu chỉnh riêng, cấu hình 1.5B với gợi ý từ dự đoán số đạt 15/24 PASS, giữ 11 mẫu sau dedupe. Cấu hình 1.5B với prompt cũ đạt 4/24 trên cùng bài. Dữ liệu nộp nằm trong `data/calibration-1p5b-numeric/sft.jsonl`. Chi phí, các biến thể đã thử và giới hạn của phép đo được ghi trong `docs/expression-calibration.md`.

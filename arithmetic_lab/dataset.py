@@ -7,7 +7,8 @@ import math
 from pathlib import Path
 import re
 
-from .environment import VERIFIER_VERSION, make_task, messages_for, verify
+from .environment import (VERIFIER_VERSION, make_task, messages_for, score_response,
+                          submission_messages, submitted_answer)
 
 CONFIG_KEYS = {"model", "revision", "task_seeds", "attempts_per_task", "sampling_seed",
                "temperature", "top_p", "max_tokens"}
@@ -43,8 +44,8 @@ def validate_config(config):
     if (not isinstance(config, dict)
             or set(config) - OPTIONAL_CONFIG_KEYS != CONFIG_KEYS):
         raise ValueError(f"Config must have exactly these fields: {sorted(CONFIG_KEYS)}")
-    if config.get("prompt_version", "v1") not in ("v1", "v2", "v3"):
-        raise ValueError("prompt_version must be v1, v2 or v3")
+    if config.get("prompt_version", "v1") not in {f"v{i}" for i in range(1, 12)}:
+        raise ValueError("Unknown prompt_version")
     if config.get("mode", "expression-v1") not in ("expression-v1", "steps-v1"):
         raise ValueError("mode must be expression-v1 or steps-v1")
     if config.get("mode") == "steps-v1" and config.get("prompt_version", "v1") not in ("v1", "v2"):
@@ -88,11 +89,22 @@ def read_config(path: Path):
     return validate_config(read_json(path))
 
 
-def make_row(config, task_index: int, attempt: int, output: str) -> dict:
+def make_row(config, task_index: int, attempt: int, output: str, draft: str | None = None,
+             predictions=None) -> dict:
     seed = config["task_seeds"][task_index]
     task = make_task(seed)
-    return {"id": f"{seed}:{attempt}", "task": task.to_dict(),
-            "messages": messages_for(task, config.get("prompt_version", "v1")),
+    prompt_version = config.get("prompt_version", "v1")
+    if prompt_version == "v9" and not isinstance(draft, str):
+        raise ValueError("Two-call worksheet requires the model's raw draft")
+    messages = submission_messages(task, draft) if prompt_version == "v9" else messages_for(task, prompt_version)
+    extra = {}
+    if prompt_version == "v11":
+        from .model_calculator import final_messages
+        if predictions is None:
+            raise ValueError("Missing raw numeric model predictions")
+        messages = final_messages(task, predictions)
+        extra["predictions"] = predictions
+    return {"id": f"{seed}:{attempt}", "task": task.to_dict(), "messages": messages, **extra,
             "attempt": attempt,
             "sampling_seed": config["sampling_seed"] + task_index * config["attempts_per_task"] + attempt,
             "output": output}
@@ -113,12 +125,25 @@ def build_artifacts(rows: list[dict], config: dict) -> dict:
         task = make_task(seed)
         for attempt in range(config["attempts_per_task"]):
             row = rows[index * config["attempts_per_task"] + attempt]
-            if not isinstance(row, dict) or set(row) != ROW_KEYS or not isinstance(row["output"], str):
+            calculator = config.get("prompt_version") == "v11"
+            keys = ROW_KEYS | {"predictions"} if calculator else ROW_KEYS
+            if not isinstance(row, dict) or set(row) != keys or not isinstance(row["output"], str):
                 raise ValueError("Invalid raw row schema")
-            expected = make_row(config, index, attempt, row["output"])
+            draft = None
+            if config.get("prompt_version") == "v9":
+                messages = row["messages"]
+                if (not isinstance(messages, list) or len(messages) != 4
+                        or not isinstance(messages[2], dict)):
+                    raise ValueError("Missing raw model worksheet")
+                draft = messages[2].get("content")
+            predictions = row.get("predictions")
+            if calculator and attempt and predictions != rows[index * config["attempts_per_task"]]["predictions"]:
+                raise ValueError("Cached numeric predictions changed between attempts")
+            expected = make_row(config, index, attempt, row["output"], draft, predictions)
             if json.dumps(row, sort_keys=True) != json.dumps(expected, sort_keys=True):
                 raise ValueError(f"Task, prompt, order or seed mismatch for {seed}:{attempt}")
-            labeled.append({**row, "verdict": verify(task, row["output"]).to_dict()})
+            version = config.get("prompt_version", "v1")
+            labeled.append({**row, "verdict": score_response(task, row["output"], version).to_dict()})
     return _partition_artifacts(labeled, config)
 
 
@@ -164,12 +189,22 @@ def _partition_artifacts(labeled_rows: list[dict], config: dict) -> dict:
         "per_family": dict(sorted(family_counts.items())), "per_task": per_task,
     }
     stepped = config.get("mode") == "steps-v1"
-    sft = [{"source_id": row["id"],
-            "messages": (row["turns"][-1]["messages"] +
-                         [{"role": "assistant", "content": row["turns"][-1]["output"]}]
-                         if stepped else row["messages"] +
-                         [{"role": "assistant", "content": row["output"].strip()}])}
-           for row in accepted]
+    prompt_version = config.get("prompt_version", "v1")
+    sft = []
+    for row in accepted:
+        if stepped:
+            prompt = row["turns"][-1]["messages"]
+            answer = row["turns"][-1]["output"]
+        elif prompt_version in ("v5", "v6", "v9", "v11"):
+            # Distill only the final expression; the model's trial calculations are ungraded.
+            direct_prompt = "v4" if prompt_version == "v5" else "v1"
+            prompt = messages_for(make_task(row["task"]["seed"]), direct_prompt)
+            answer = submitted_answer(row["output"], prompt_version)
+        else:
+            prompt = row["messages"]
+            answer = row["output"].strip()
+        sft.append({"source_id": row["id"],
+                    "messages": prompt + [{"role": "assistant", "content": answer}]})
     if "mode" in config:
         summary["mode"] = config["mode"]
         summary["model_calls"] = (sum(len(row["turns"]) for row in labeled_rows)
@@ -177,6 +212,13 @@ def _partition_artifacts(labeled_rows: list[dict], config: dict) -> dict:
     if stepped:
         summary["accepted_actions"] = sum(t["accepted"] for row in labeled_rows
                                           for t in row["transitions"])
+    if prompt_version == "v9":
+        summary["model_calls"] = 2 * len(labeled_rows)
+    if prompt_version == "v11":
+        predictions = sum(len(row["predictions"]) for row in labeled_rows if row["attempt"] == 0)
+        summary["numeric_completions"] = predictions
+        summary["model_calls"] = predictions + len(labeled_rows)
+        summary["inference_batches"] = len(per_task) + len(labeled_rows)
     return {"accepted.jsonl": accepted, "rejected.jsonl": rejected,
             "duplicates.jsonl": duplicates, "sft.jsonl": sft, "summary.json": summary}
 

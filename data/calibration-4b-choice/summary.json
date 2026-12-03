@@ -1,0 +1,107 @@
+{
+  "generated": 24,
+  "passed": 0,
+  "failed": 24,
+  "kept": 0,
+  "duplicates": 0,
+  "pass_rate": 0.0,
+  "tasks": 12,
+  "attempts_per_task": 2,
+  "tasks_with_pass": 0,
+  "tasks_with_both": 0,
+  "tasks_all_pass": 0,
+  "tasks_all_fail": 12,
+  "rejection_reasons": {
+    "wrong_value": 24
+  },
+  "per_family": {
+    "24": {
+      "generated": 8,
+      "passed": 0
+    },
+    "mixed": {
+      "generated": 8,
+      "passed": 0
+    },
+    "sum": {
+      "generated": 8,
+      "passed": 0
+    }
+  },
+  "per_task": [
+    {
+      "seed": 2000,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2001,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2002,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2004,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2005,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2006,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2007,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2008,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2009,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2010,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2011,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2012,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    }
+  ],
+  "mode": "expression-v1",
+  "model_calls": 24
+}
