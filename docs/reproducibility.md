@@ -1,4 +1,8 @@
-# Cách chạy và đọc dữ liệu
+# Cách chạy và đọc dữ liệu — thí nghiệm ban đầu
+
+Bản cải thiện có bộ đánh giá tách riêng và action trajectories: xem
+[stepped-study.md](stepped-study.md). Các lệnh và số liệu dưới đây mô tả
+các run ban đầu, được giữ để đối chiếu.
 
 ## Chấm lại offline (mọi hệ điều hành có Python 3.12)
 

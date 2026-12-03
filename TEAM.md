@@ -58,3 +58,25 @@ python3 -m arithmetic_lab redteam
 chấm/lọc có thể tính lại offline. `manifest.json` ghi revision model, phiên
 bản thư viện, thời điểm chạy và SHA-256 của input. Các giới hạn và phần
 chưa làm được ghi trong README; chưa train hay đánh giá model sau train.
+
+### Cải thiện sau bài nộp ban đầu
+
+Đã bổ sung environment nhiều bước trong `arithmetic_lab/stepped.py`, replay
+hội thoại/transition trong `trajectories.py`, protocol tách task theo nội dung
+trong `study.py` và so sánh có audit trong `comparison.py`. Protocol v2 pin
+cả phương pháp và prompt; đã commit trước khi đánh giá, không tune trên
+24 task evaluation. Lưu cả hai calibration mới và các run cũ.
+
+Evaluation biểu thức: 72 episode, 6 PASS, 66 FAIL,
+giữ 5 mẫu; 72 lần gọi. Evaluation từng bước: 72 episode,
+3 PASS, 69 FAIL, giữ 3 mẫu; 186 lần gọi. Có
+0 PASS trùng. Chênh lệch và hạn chế ngân sách đã ghi trong README.
+Không bỏ run không cải thiện. Report: `data/comparison.json`.
+
+```bash
+python3 -m arithmetic_lab study-check config/study.json
+python3 -m arithmetic_lab audit data/evaluation-expression
+python3 -m arithmetic_lab audit data/evaluation-steps
+python3 -m arithmetic_lab compare data/evaluation-expression data/evaluation-steps
+python3 -m arithmetic_lab redteam --mode steps
+```

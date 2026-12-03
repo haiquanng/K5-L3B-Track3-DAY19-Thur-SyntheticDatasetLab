@@ -19,11 +19,24 @@ jobs:
       - run: python -m arithmetic_lab audit data/pilot-v2
       - run: python -m arithmetic_lab audit data/pilot-v3
       - run: python -m arithmetic_lab audit data/main
+      - run: python -m arithmetic_lab audit data/calibration-steps
+      - run: python -m arithmetic_lab audit data/calibration-steps-v2
+      - run: python -m arithmetic_lab study-check config/study.json
+      - run: python -m arithmetic_lab audit data/evaluation-expression
+      - run: python -m arithmetic_lab audit data/evaluation-steps
       - name: Check archived red-team report
         run: |
           python -m arithmetic_lab redteam --out /tmp/redteam.json > /tmp/redteam.log
           diff -u data/redteam.json /tmp/redteam.json
+          python -m arithmetic_lab redteam --mode steps --out /tmp/step-redteam.json > /tmp/step-redteam.log
+          diff -u data/step-redteam.json /tmp/step-redteam.json
       - name: Replay dataset from raw responses
         run: |
           python -m arithmetic_lab replay data/main --out /tmp/lab19-replay
           diff -ru data/main /tmp/lab19-replay
+          python -m arithmetic_lab replay data/evaluation-steps --out /tmp/lab19-steps-replay
+          diff -ru data/evaluation-steps /tmp/lab19-steps-replay
+      - name: Recompute paired comparison
+        run: |
+          python -m arithmetic_lab compare data/evaluation-expression data/evaluation-steps --out /tmp/lab19-comparison.json
+          diff -u data/comparison.json /tmp/lab19-comparison.json

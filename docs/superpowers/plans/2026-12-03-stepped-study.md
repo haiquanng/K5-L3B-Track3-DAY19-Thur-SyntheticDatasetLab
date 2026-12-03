@@ -16,18 +16,18 @@
 
 ## Tasks
 
-- [ ] Add failing tests for stepped state transitions, attacks and lifecycle;
+- [x] Add failing tests for stepped state transitions, attacks and lifecycle;
   implement `StepArithmeticEnv` and deterministic conversation construction in
   `arithmetic_lab/stepped.py`; run the complete suite.
-- [ ] Add failing tests for semantically disjoint study splits and configuration
+- [x] Add failing tests for semantically disjoint study splits and configuration
   fingerprints; implement `arithmetic_lab/study.py` and pin `config/study.json`.
-- [ ] Add replay/dedup/SFT/tamper tests; implement stepped dataset integration
+- [x] Add replay/dedup/SFT/tamper tests; implement stepped dataset integration
   while keeping old artifacts unchanged. Extend CLI with study and comparison.
-- [ ] Run calibration only, settle action prompt, and commit the frozen study,
+- [x] Run calibration only, settle action prompt, and commit the frozen study,
   configs and code before any evaluation generation.
-- [ ] Generate both evaluation runs with the pinned model and no tuning;
+- [x] Generate both evaluation runs with the pinned model and no tuning;
   audit, replay and produce a paired comparison with actual call counts.
-- [ ] Run independent review and fix material findings; update README, TEAM
+- [x] Run independent review and fix material findings; update README, TEAM
   and CI; run clean-environment checks, commit, push, verify remote CI.
 
 ## Progress
@@ -45,3 +45,13 @@
 - Frozen evaluation: Qwen 1.5B, expression/v3 versus steps/v1 prompt/v2;
   task seeds 1000..1023, three attempts, no semantic overlap. No evaluation
   directory existed before the freeze commit. No further prompt tuning.
+
+- Evaluation completed under frozen commit `1f54356`, source clean, same
+  source hash and protocol for both methods. Expression: 6/72 PASS, 66 FAIL,
+  5 kept, 72 calls. Steps: 3/72 PASS, 69 FAIL, 3 kept, 186 calls.
+- Paired outcomes: 0 both-pass, 3 steps-only, 6 expression-only, 63 both-fail.
+  Report explicitly states stepped pass rate regressed and compute increased.
+  No prompt tuning or task replacement followed these observations.
+- New action red team: 18 cases, 15 attacks blocked and 3 valid controls;
+  all match. Legacy 26-case report remains unchanged. All archived runs
+  audit and replay; README/TEAM/CI report all measured outcomes and limits.
