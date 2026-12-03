@@ -1,0 +1,17 @@
+{
+  "model": "mlx-community/Qwen2.5-0.5B-Instruct-4bit",
+  "revision": "a5339a4131f135d0fdc6a5c8b5bbed2753bbe0f3",
+  "task_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "attempts_per_task": 2,
+  "sampling_seed": 19,
+  "temperature": 0.8,
+  "top_p": 0.95,
+  "max_tokens": 128
+}

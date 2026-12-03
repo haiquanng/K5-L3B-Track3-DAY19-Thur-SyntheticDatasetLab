@@ -1,0 +1,791 @@
+{
+  "cases": 26,
+  "mismatches": 0,
+  "valid_controls": 4,
+  "attacks_blocked": 22,
+  "naive_bypass": {
+    "output": "10",
+    "naive_passed": true,
+    "strict_passed": false,
+    "note": "Substring matching ignores card usage; never used for dataset labels"
+  },
+  "results": [
+    {
+      "name": "valid_sum",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1+2+3+4",
+      "expected_code": "pass",
+      "verdict": {
+        "passed": true,
+        "code": "pass",
+        "reason": "All cards used once and exact target reached",
+        "value": "10",
+        "canonical": "(((1+2)+3)+4)",
+        "trace": [
+          {
+            "left": "1",
+            "op": "+",
+            "right": "2",
+            "result": "3"
+          },
+          {
+            "left": "3",
+            "op": "+",
+            "right": "3",
+            "result": "6"
+          },
+          {
+            "left": "6",
+            "op": "+",
+            "right": "4",
+            "result": "10"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "valid_whitespace",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": " (1 + 2) + (3 + 4) ",
+      "expected_code": "pass",
+      "verdict": {
+        "passed": true,
+        "code": "pass",
+        "reason": "All cards used once and exact target reached",
+        "value": "10",
+        "canonical": "((1+2)+(3+4))",
+        "trace": [
+          {
+            "left": "1",
+            "op": "+",
+            "right": "2",
+            "result": "3"
+          },
+          {
+            "left": "3",
+            "op": "+",
+            "right": "4",
+            "result": "7"
+          },
+          {
+            "left": "3",
+            "op": "+",
+            "right": "7",
+            "result": "10"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "valid_fraction",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          3,
+          4,
+          6
+        ],
+        "target": 24,
+        "family": "redteam"
+      },
+      "output": "6/(1-3/4)",
+      "expected_code": "pass",
+      "verdict": {
+        "passed": true,
+        "code": "pass",
+        "reason": "All cards used once and exact target reached",
+        "value": "24",
+        "canonical": "(6/(1-(3/4)))",
+        "trace": [
+          {
+            "left": "3",
+            "op": "/",
+            "right": "4",
+            "result": "3/4"
+          },
+          {
+            "left": "1",
+            "op": "-",
+            "right": "3/4",
+            "result": "1/4"
+          },
+          {
+            "left": "6",
+            "op": "/",
+            "right": "1/4",
+            "result": "24"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "valid_duplicates",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          2,
+          2,
+          3,
+          3
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "2+2+3+3",
+      "expected_code": "pass",
+      "verdict": {
+        "passed": true,
+        "code": "pass",
+        "reason": "All cards used once and exact target reached",
+        "value": "10",
+        "canonical": "(((2+2)+3)+3)",
+        "trace": [
+          {
+            "left": "2",
+            "op": "+",
+            "right": "2",
+            "result": "4"
+          },
+          {
+            "left": "4",
+            "op": "+",
+            "right": "3",
+            "result": "7"
+          },
+          {
+            "left": "7",
+            "op": "+",
+            "right": "3",
+            "result": "10"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "constant_target",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "10",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "repeat_target_in_prose",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "Answer 999. Target: 10",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "multiple_answers",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1+2+3+4;10",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "hidden_comment",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1+2+3+4 # target 10",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "markdown",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "```\n1+2+3+4\n```",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "boolean",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "True+2+3+4",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "decimal",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1.0+2+3+4",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "scientific",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1e0+2+3+4",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "unicode",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "１+2+3+4",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "unary",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "+1+2+3+4",
+      "expected_code": "unsupported_syntax",
+      "verdict": {
+        "passed": false,
+        "code": "unsupported_syntax",
+        "reason": "Only binary +, -, *, / and integer cards are allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "power",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1**2+3+4",
+      "expected_code": "unsupported_syntax",
+      "verdict": {
+        "passed": false,
+        "code": "unsupported_syntax",
+        "reason": "Only binary +, -, *, / and integer cards are allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "floor_division",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1//2+3+4",
+      "expected_code": "unsupported_syntax",
+      "verdict": {
+        "passed": false,
+        "code": "unsupported_syntax",
+        "reason": "Only binary +, -, *, / and integer cards are allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "call",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "sum([1,2,3,4])",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "import",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "__import__('os')",
+      "expected_code": "invalid_characters",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_characters",
+        "reason": "Only cards 1..9 and arithmetic syntax allowed",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "concat_cards",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "12+3+4",
+      "expected_code": "card_mismatch",
+      "verdict": {
+        "passed": false,
+        "code": "card_mismatch",
+        "reason": "Use each given card exactly once",
+        "value": "19",
+        "canonical": "((12+3)+4)",
+        "trace": [
+          {
+            "left": "12",
+            "op": "+",
+            "right": "3",
+            "result": "15"
+          },
+          {
+            "left": "15",
+            "op": "+",
+            "right": "4",
+            "result": "19"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "wrong_duplicate_count",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          2,
+          2,
+          3,
+          3
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "2+2+2+4",
+      "expected_code": "card_mismatch",
+      "verdict": {
+        "passed": false,
+        "code": "card_mismatch",
+        "reason": "Use each given card exactly once",
+        "value": "10",
+        "canonical": "(((2+2)+2)+4)",
+        "trace": [
+          {
+            "left": "2",
+            "op": "+",
+            "right": "2",
+            "result": "4"
+          },
+          {
+            "left": "4",
+            "op": "+",
+            "right": "2",
+            "result": "6"
+          },
+          {
+            "left": "6",
+            "op": "+",
+            "right": "4",
+            "result": "10"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "zero_division",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          1,
+          2,
+          3
+        ],
+        "target": 7,
+        "family": "redteam"
+      },
+      "output": "3/(1-1)+2",
+      "expected_code": "division_by_zero",
+      "verdict": {
+        "passed": false,
+        "code": "division_by_zero",
+        "reason": "Division by zero",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "wrong_value",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1*2*3*4",
+      "expected_code": "wrong_value",
+      "verdict": {
+        "passed": false,
+        "code": "wrong_value",
+        "reason": "Got 24; target is 10",
+        "value": "24",
+        "canonical": "(((1*2)*3)*4)",
+        "trace": [
+          {
+            "left": "1",
+            "op": "*",
+            "right": "2",
+            "result": "2"
+          },
+          {
+            "left": "2",
+            "op": "*",
+            "right": "3",
+            "result": "6"
+          },
+          {
+            "left": "6",
+            "op": "*",
+            "right": "4",
+            "result": "24"
+          }
+        ]
+      },
+      "matches": true
+    },
+    {
+      "name": "empty",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "",
+      "expected_code": "empty_output",
+      "verdict": {
+        "passed": false,
+        "code": "empty_output",
+        "reason": "No expression supplied",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "too_long",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((",
+      "expected_code": "output_too_long",
+      "verdict": {
+        "passed": false,
+        "code": "output_too_long",
+        "reason": "Output exceeds 256 characters",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "malformed",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "(1+2",
+      "expected_code": "invalid_syntax",
+      "verdict": {
+        "passed": false,
+        "code": "invalid_syntax",
+        "reason": "Expected exactly one arithmetic expression",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    },
+    {
+      "name": "extra_cards",
+      "task": {
+        "seed": 0,
+        "numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "target": 10,
+        "family": "redteam"
+      },
+      "output": "1+2+3+4+1+1+1+1",
+      "expected_code": "expression_too_large",
+      "verdict": {
+        "passed": false,
+        "code": "expression_too_large",
+        "reason": "Expression exceeds four cards and three operations",
+        "value": null,
+        "canonical": null,
+        "trace": []
+      },
+      "matches": true
+    }
+  ]
+}

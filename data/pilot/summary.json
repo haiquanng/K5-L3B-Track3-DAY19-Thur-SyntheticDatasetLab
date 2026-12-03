@@ -1,0 +1,69 @@
+{
+  "generated": 12,
+  "passed": 0,
+  "failed": 12,
+  "kept": 0,
+  "duplicates": 0,
+  "pass_rate": 0.0,
+  "tasks": 6,
+  "attempts_per_task": 2,
+  "tasks_with_pass": 0,
+  "tasks_with_both": 0,
+  "tasks_all_pass": 0,
+  "tasks_all_fail": 6,
+  "rejection_reasons": {
+    "invalid_characters": 12
+  },
+  "per_family": {
+    "24": {
+      "generated": 4,
+      "passed": 0
+    },
+    "mixed": {
+      "generated": 4,
+      "passed": 0
+    },
+    "sum": {
+      "generated": 4,
+      "passed": 0
+    }
+  },
+  "per_task": [
+    {
+      "seed": 0,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 1,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 2,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 3,
+      "family": "sum",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 4,
+      "family": "mixed",
+      "passed": 0,
+      "failed": 2
+    },
+    {
+      "seed": 5,
+      "family": "24",
+      "passed": 0,
+      "failed": 2
+    }
+  ]
+}
